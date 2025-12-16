@@ -148,7 +148,7 @@ with col1:
     st.subheader("🟦 Age Distribution")
 
     fig_age, ax = plt.subplots(figsize=(6, 4))
-    sns.histplot(filtered_df["Age"], kde=True, bins=20, ax=ax, color="#4A103E")
+    sns.histplot(filtered_df["Age"], kde=True, bins=20, ax=ax, color="#3B405F")
     ax.set_title("Age Distribution", fontsize=13)
     st.pyplot(fig_age)
 
