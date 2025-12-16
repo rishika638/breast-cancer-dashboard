@@ -10,10 +10,29 @@ import plotly.express as px
 st.set_page_config(
     page_title="Breast Cancer Dashboard",
     layout="wide",
-    page_icon="📊"
+    page_icon="📊",
+    initial_sidebar_state="expanded"
 )
 
-st.title("📊 Breast Cancer Analysis Dashboard")
+# Custom CSS for better styling
+st.markdown("""
+    <style>
+    .metric-card {
+        background-color: #f0f2f6;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .header-title {
+        color: #1f77b4;
+        font-size: 2.5em;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+st.markdown('<div class="header-title">📊 Breast Cancer Analysis Dashboard</div>', unsafe_allow_html=True)
 st.markdown("#### Interactive exploration of demographics, tumor characteristics & survival patterns")
 st.write("---")
 
@@ -51,9 +70,9 @@ df = df[df["Age"] > 0]
 st.sidebar.success("Preprocessing Completed ✔")
 
 # -------------------------
-# SIDEBAR FILTERS
+# SIDEBAR FILTERS & STATS
 # -------------------------
-st.sidebar.header("🔍 Filters")
+st.sidebar.header("🔍 Filters & Controls")
 
 race_filter = st.sidebar.multiselect(
     "Filter by Race",
@@ -67,10 +86,49 @@ status_filter = st.sidebar.multiselect(
     default=df["Status"].unique()
 )
 
+age_range = st.sidebar.slider(
+    "Age Range",
+    min_value=int(df["Age"].min()),
+    max_value=int(df["Age"].max()),
+    value=(int(df["Age"].min()), int(df["Age"].max()))
+)
+
 filtered_df = df[
     (df["Race"].isin(race_filter)) &
-    (df["Status"].isin(status_filter))
+    (df["Status"].isin(status_filter)) &
+    (df["Age"] >= age_range[0]) &
+    (df["Age"] <= age_range[1])
 ]
+
+# Display key metrics
+st.sidebar.markdown("---")
+st.sidebar.subheader("📈 Quick Stats")
+col_s1, col_s2 = st.sidebar.columns(2)
+col_s1.metric("Total Patients", len(filtered_df))
+col_s2.metric("Avg Age", f"{filtered_df['Age'].mean():.1f}")
+
+# -------------------------
+# KEY METRICS SECTION
+# -------------------------
+st.subheader("📊 Key Metrics")
+metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
+
+with metric_col1:
+    st.metric("Total Patients", len(filtered_df), delta=f"{len(filtered_df)/len(df)*100:.1f}% of total")
+
+with metric_col2:
+    avg_survival = filtered_df["Survival_Months"].mean()
+    st.metric("Avg Survival (months)", f"{avg_survival:.1f}")
+
+with metric_col3:
+    survival_rate = (filtered_df["Status"] == "Alive").sum() / len(filtered_df) * 100 if len(filtered_df) > 0 else 0
+    st.metric("Survival Rate", f"{survival_rate:.1f}%")
+
+with metric_col4:
+    avg_tumor = filtered_df["Tumor_Size"].mean()
+    st.metric("Avg Tumor Size", f"{avg_tumor:.1f}")
+
+st.write("---")
 
 # -------------------------
 # TOP DATA PREVIEW
@@ -162,10 +220,10 @@ st.subheader("🔵 Marital Status Distribution")
 
 marital_counts = filtered_df["Marital_Status"].value_counts()
 
-col_pie, _ = st.columns([1, 1])  
+col_pie, _ = st.columns([1, 1])
 
 with col_pie:
-    fig_pie, ax = plt.subplots(figsize=(5, 5))  
+    fig_pie, ax = plt.subplots(figsize=(5, 5))
     ax.pie(
         marital_counts.values,
         labels=marital_counts.index,
